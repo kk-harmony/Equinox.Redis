@@ -1,0 +1,122 @@
+name: Build, Test, and NuGet
+
+on:
+  push:
+    branches: [main, initial]
+  pull_request:
+    branches: [main, initial]
+  workflow_dispatch:
+    inputs:
+      publish_nuget:
+        description: 'Ready to publish NuGet package to nuget.org?'
+        type: choice
+        required: true
+        default: 'no'
+        options:
+          - 'no'
+          - 'yes'
+      version:
+        description: 'NuGet version override (leave empty to use csproj Version)'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build-test-pack:
+    name: Build, test, and pack
+    runs-on: ubuntu-latest
+
+    services:
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6380:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    env:
+      REDIS_PORT: "6380"
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: Restore
+        run: dotnet restore Equinox.Redis.sln
+
+      - name: Build
+        run: dotnet build Equinox.Redis.sln -c Release --no-restore
+
+      - name: Test
+        # Standalone Redis only (CI starts redis:7 on 6380). Cluster/Sentinel run via scripts locally.
+        run: >
+          dotnet test Equinox.Redis.sln -c Release --no-build --verbosity normal
+          --filter "Category!=Cluster&Category!=Sentinel"
+
+      - name: Pack NuGet
+        run: |
+          VERSION_ARGS=()
+          if [ -n "${{ inputs.version }}" ]; then
+            VERSION_ARGS=(/p:Version="${{ inputs.version }}")
+          fi
+          dotnet pack src/Equinox.Redis/Equinox.Redis.csproj \
+            -c Release \
+            --no-build \
+            -o "${GITHUB_WORKSPACE}/artifacts" \
+            "${VERSION_ARGS[@]}"
+
+      - name: Upload NuGet package
+        uses: actions/upload-artifact@v4
+        with:
+          name: nuget-package
+          path: artifacts/*.nupkg
+          if-no-files-found: error
+
+  publish-nuget:
+    name: Publish NuGet
+    needs: build-test-pack
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_nuget == 'yes'
+    runs-on: ubuntu-latest
+    environment: nuget
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+    steps:
+      - name: Download NuGet package
+        uses: actions/download-artifact@v4
+        with:
+          name: nuget-package
+          path: artifacts
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Publish to nuget.org
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+        run: |
+          if [ -z "$NUGET_API_KEY" ]; then
+            echo "::error::NUGET_API_KEY secret is not set"
+            exit 1
+          fi
+          dotnet nuget push artifacts/*.nupkg \
+            --api-key "$NUGET_API_KEY" \
+            --source https://api.nuget.org/v3/index.json \
+            --skip-duplicate
