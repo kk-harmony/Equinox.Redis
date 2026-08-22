@@ -7,7 +7,7 @@
 
 set -e
 
-PREFIX="equinox-redis-sentinel"
+PREFIX="equinoctial-redis-sentinel"
 NETWORK_NAME="redis-sentinel-net"
 # Dedicated ports (not 6379) so sentinel topology does not clash with standalone E2E Redis
 MASTER_PORT="${REDIS_SENTINEL_MASTER_PORT:-16379}"

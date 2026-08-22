@@ -29,7 +29,7 @@ usage() {
     cat <<EOF
 Usage: $0 [OPTIONS]
 
-Boot Redis topologies and run the full Equinox.Redis test suite locally.
+Boot Redis topologies and run the full Equinoctial.Redis test suite locally.
 
 Options:
   -k, --keep            Keep containers running after tests
@@ -53,14 +53,14 @@ while [[ $# -gt 0 ]]; do
 done
 
 cleanup() {
-    log_info "Tearing down Equinox Redis topologies..."
-    bash "$SCRIPT_DIR/teardown-equinox-redis.sh" || true
+    log_info "Tearing down Equinoctial Redis topologies..."
+    bash "$SCRIPT_DIR/teardown-equinoctial-redis.sh" || true
 }
 
 trap 'log_warn "Interrupted"; cleanup; exit 130' INT TERM
 
 echo "=============================================="
-echo "  Equinox.Redis Full Local E2E"
+echo "  Equinoctial.Redis Full Local E2E"
 echo "=============================================="
 echo ""
 
@@ -106,7 +106,7 @@ log_info "Building and running full test suite..."
 cd "$PROJECT_DIR"
 dotnet restore
 dotnet build --no-restore -c Debug
-REDIS_PORT="$REDIS_PORT" dotnet test tests/Equinox.Redis.Tests/Equinox.Redis.Tests.csproj \
+REDIS_PORT="$REDIS_PORT" dotnet test tests/Equinoctial.Redis.Tests/Equinoctial.Redis.Tests.csproj \
     --no-build \
     --logger "console;verbosity=minimal"
 

@@ -1,0 +1,97 @@
+using System;
+using System.Threading.Tasks;
+
+namespace Equinoctial.Redis.Abstractions;
+
+/// <summary>
+/// High-level stack (LIFO) abstraction over Redis lists with JSON serialization.
+/// </summary>
+public sealed class RedisStack<T> : IRedisStack<T>
+{
+    private readonly RedisClient _client;
+    private readonly string _key;
+
+    /// <inheritdoc />
+    public string Key => _key;
+
+    /// <summary>
+    /// Creates a new Redis stack with the specified key.
+    /// </summary>
+    public RedisStack(RedisClient client, string key)
+    {
+        _client = client ?? throw new ArgumentNullException(nameof(client));
+        _key = key ?? throw new ArgumentNullException(nameof(key));
+    }
+
+    /// <inheritdoc />
+    public async Task PushAsync(T item)
+    {
+        var serialized = RedisSerializer.SerializeValue(item);
+        await _client.Lists.LPushAsync(_key, serialized);
+    }
+
+    /// <inheritdoc />
+    public async Task<T?> PopAsync()
+    {
+        var value = await _client.Lists.LPopAsync(_key);
+        
+        if (value == null)
+            return default;
+
+        return RedisSerializer.DeserializeValue<T>(value);
+    }
+
+    /// <inheritdoc />
+    public async Task<T?> PeekAsync()
+    {
+        var value = await _client.Lists.LIndexAsync(_key, 0);
+        
+        if (value == null)
+            return default;
+
+        return RedisSerializer.DeserializeValue<T>(value);
+    }
+
+    /// <inheritdoc />
+    public Task<long> CountAsync()
+    {
+        return _client.Lists.LLenAsync(_key);
+    }
+
+    /// <inheritdoc />
+    public Task ClearAsync()
+    {
+        return _client.Keys.DelAsync(_key);
+    }
+
+    /// <inheritdoc />
+    public async Task<T?[]> GetAllAsync()
+    {
+        var values = await _client.Lists.LRangeAsync(_key, 0, -1);
+        var result = new T?[values.Length];
+
+        for (int i = 0; i < values.Length; i++)
+        {
+            result[i] = RedisSerializer.DeserializeValue<T>(values[i]);
+        }
+
+        return result;
+    }
+
+    /// <inheritdoc />
+    public Task<bool> SetExpiryAsync(TimeSpan expiry)
+    {
+        return _client.Keys.ExpireAsync(_key, expiry);
+    }
+
+    /// <inheritdoc />
+    public async Task<TimeSpan?> GetTimeToLiveAsync()
+    {
+        var ttl = await _client.Keys.TtlAsync(_key);
+
+        if (ttl < 0)
+            return null;
+
+        return TimeSpan.FromSeconds(ttl);
+    }
+}

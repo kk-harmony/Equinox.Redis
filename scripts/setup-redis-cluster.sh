@@ -8,7 +8,7 @@
 
 set -e
 
-CLUSTER_NAME="equinox-redis-cluster"
+CLUSTER_NAME="equinoctial-redis-cluster"
 NETWORK_NAME="redis-cluster-net"
 # High ports so we do not collide with a local standalone Redis
 BASE_PORT="${REDIS_CLUSTER_BASE_PORT:-17000}"
