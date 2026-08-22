@@ -3,7 +3,7 @@ set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
-CONTAINER_NAME="equinox-redis-standalone"
+CONTAINER_NAME="equinoctial-redis-standalone"
 # Avoid clashing with a system/default Redis on 6379
 REDIS_PORT="${REDIS_PORT:-6380}"
 REDIS_IMAGE="${REDIS_IMAGE:-docker.io/redis:7-alpine}"
@@ -29,7 +29,7 @@ log_error() {
 
 cleanup() {
     log_info "Cleaning up..."
-    for name in "$CONTAINER_NAME" equinox-redis-test equinox-redis; do
+    for name in "$CONTAINER_NAME" equinoctial-redis-test equinoctial-redis; do
         if podman ps -a --format "{{.Names}}" | grep -q "^${name}$"; then
             log_info "Stopping and removing Redis container '$name'..."
             podman stop "$name" 2>/dev/null || true
@@ -101,7 +101,7 @@ run_tests() {
     dotnet build --no-restore
 
     log_info "Running tests..."
-    REDIS_PORT="$REDIS_PORT" dotnet test tests/Equinox.Redis.Tests/Equinox.Redis.Tests.csproj \
+    REDIS_PORT="$REDIS_PORT" dotnet test tests/Equinoctial.Redis.Tests/Equinoctial.Redis.Tests.csproj \
         --no-build \
         --logger "console;verbosity=normal" \
         --results-directory "$PROJECT_DIR/test-results" \
@@ -121,7 +121,7 @@ run_tests() {
 show_help() {
     echo "Usage: $0 [OPTIONS]"
     echo ""
-    echo "Run E2E tests for Equinox.Redis against a Podman Redis container."
+    echo "Run E2E tests for Equinoctial.Redis against a Podman Redis container."
     echo ""
     echo "Options:"
     echo "  -h, --help          Show this help message"
@@ -174,7 +174,7 @@ done
 # Main execution
 main() {
     echo "=============================================="
-    echo "  Equinox.Redis E2E Test Runner"
+    echo "  Equinoctial.Redis E2E Test Runner"
     echo "=============================================="
     echo ""
 

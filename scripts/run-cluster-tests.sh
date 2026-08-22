@@ -29,7 +29,7 @@ log_error() {
 }
 
 echo "=============================================="
-echo "  Equinox.Redis Cluster Test Runner"
+echo "  Equinoctial.Redis Cluster Test Runner"
 echo "=============================================="
 echo ""
 

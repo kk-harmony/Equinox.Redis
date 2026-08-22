@@ -1,4 +1,4 @@
-# Equinox.Redis
+# Equinoctial.Redis
 
 A high-performance Redis client for .NET built with official Microsoft libraries only. Targets .NET Standard 2.0 (.NET Framework 4.6.1+) and .NET Standard 2.1 (modern .NET).
 
@@ -19,14 +19,14 @@ A high-performance Redis client for .NET built with official Microsoft libraries
 ## Installation
 
 ```bash
-dotnet add package Equinox.Redis
+dotnet add package Equinoctial.Redis
 ```
 
 ## Quick Start
 
 ```csharp
-using Equinox.Redis;
-using Equinox.Redis.Abstractions;
+using Equinoctial.Redis;
+using Equinoctial.Redis.Abstractions;
 
 await using var redis = await RedisClient.ConnectAsync("host=localhost;port=6379");
 
@@ -58,7 +58,7 @@ await using var sentinel = new RedisClient("sentinel://127.0.0.1:26379,127.0.0.1
 
 ## Abstractions APIs
 
-All abstractions live in `Equinox.Redis.Abstractions`. Construct them with a `RedisClient` and a key (or key prefix). Values are serialized with System.Text.Json unless noted.
+All abstractions live in `Equinoctial.Redis.Abstractions`. Construct them with a `RedisClient` and a key (or key prefix). Values are serialized with System.Text.Json unless noted.
 
 ### Cache (`RedisCache`)
 

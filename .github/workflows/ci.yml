@@ -56,15 +56,15 @@ jobs:
             10.0.x
 
       - name: Restore
-        run: dotnet restore Equinox.Redis.sln
+        run: dotnet restore Equinoctial.Redis.sln
 
       - name: Build
-        run: dotnet build Equinox.Redis.sln -c Release --no-restore
+        run: dotnet build Equinoctial.Redis.sln -c Release --no-restore
 
       - name: Test
         # Standalone Redis only (CI starts redis:7 on 6380). Cluster/Sentinel run via scripts locally.
         run: >
-          dotnet test Equinox.Redis.sln -c Release --no-build --verbosity normal
+          dotnet test Equinoctial.Redis.sln -c Release --no-build --verbosity normal
           --filter "Category!=Cluster&Category!=Sentinel"
 
       - name: Pack NuGet
@@ -73,7 +73,7 @@ jobs:
           if [ -n "${{ inputs.version }}" ]; then
             VERSION_ARGS=(/p:Version="${{ inputs.version }}")
           fi
-          dotnet pack src/Equinox.Redis/Equinox.Redis.csproj \
+          dotnet pack src/Equinoctial.Redis/Equinoctial.Redis.csproj \
             -c Release \
             --no-build \
             -o "${GITHUB_WORKSPACE}/artifacts" \
